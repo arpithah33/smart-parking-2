@@ -69,12 +69,14 @@ The system supports five distinct parking zones matching the campus CCTV locatio
 
 | Zone | Video File | Campus Location | Configured Slots |
 |---|---|---|---|
-| **Zone A** | `v1.mp4` | Engineering Block Stand | 4 Slots |
-| **Zone B** | `v2.mp4` | Library Annex Stand | 5 Slots |
-| **Zone C** | `v3.mp4` | Science Block Stand | 4 Slots |
-| **Zone D** | `v4.mp4` *(or `v 4.mp4`)* | Sports Complex Stand | 5 Slots |
-| **Zone E** | `v5.mp4` | Auditorium & Canteen Stand | 4 Slots |
+| **Zone A** | `images/zone_a.jpg` (or `v1.mp4`) | Engineering Block Stand | 3 Slots |
+| **Zone B** | `images/zone_b.jpg` (or `v2.mp4`) | Library Annex Stand | 15 Slots |
+| **Zone C** | `images/zone_c.jpg` (or `v3.mp4`) | Science Block Stand | 9 Slots |
+| **Zone D** | `images/zone_d.jpg` (or `v4.mp4`) | Sports Complex Stand | 3 Slots |
+| **Zone E** | `images/zone_e.jpg` (or `v5.mp4`) | Auditorium & Canteen Stand | 9 Slots |
 
+> **Still photos:** if `images/zone_<a-e>.jpg` exists, the zone uses that photo as a one-frame feed instead of its video. Delete the photo to fall back to the video.
+>
 > **Note:** The video file resolver automatically handles filename variations (such as spaces in `v 4.mp4` or different container formats like `.avi` / `.mkv`).
 
 ---

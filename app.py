@@ -364,7 +364,8 @@ with tab_video:
             elif slot_count == 0:
                 st.warning("Please configure parking slots first in the Configuration tab.")
             else:
-                cap = cv2.VideoCapture(v_path)
+                cap = VideoProcessor.open_capture(v_path)
+                eff_skip = 1 if VideoProcessor.is_image(v_path) else frame_skip
                 p_detector = ParkingDetector(
                     occupied_threshold=occ_thresh,
                     uncertain_threshold=unc_thresh,
@@ -381,7 +382,7 @@ with tab_video:
                         break
 
                     frame_idx += 1
-                    if frame_idx % frame_skip != 0:
+                    if frame_idx % eff_skip != 0:
                         continue
 
                     h, w = frame.shape[:2]

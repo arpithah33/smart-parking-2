@@ -16,6 +16,8 @@ logger = logging.getLogger(__name__)
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = PROJECT_ROOT / "config"
 VIDEOS_DIR = PROJECT_ROOT / "videos"
+IMAGES_DIR = PROJECT_ROOT / "images"
+IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 ZONES_CONFIG_PATH = CONFIG_DIR / "zones.json"
 SETTINGS_CONFIG_PATH = CONFIG_DIR / "settings.json"
 
@@ -94,6 +96,18 @@ def find_video_file_for_zone(zone_id: str, custom_videos_dir: Optional[Path] = N
     return None
 
 
+def find_image_file_for_zone(zone_id: str, custom_images_dir: Optional[Path] = None) -> Optional[Path]:
+    """Look for a still photo named images/zone_<id>.(jpg|jpeg|png|webp), e.g. images/zone_a.jpg."""
+    search_dir = Path(custom_images_dir) if custom_images_dir else IMAGES_DIR
+    if not search_dir.exists():
+        return None
+    for ext in IMAGE_EXTS:
+        candidate = search_dir / f"zone_{zone_id.lower()}{ext}"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 class ZoneManager:
     """Manages zone definitions, video paths, and slot configurations."""
 
@@ -117,7 +131,8 @@ class ZoneManager:
         self.zones = {}
         for zone_id, spec in DEFAULT_ZONE_SPECS.items():
             zone_data = data.get(zone_id, {})
-            video_file = find_video_file_for_zone(zone_id, self.videos_dir)
+            # A still photo in images/ takes priority over a video in videos/
+            video_file = find_image_file_for_zone(zone_id) or find_video_file_for_zone(zone_id, self.videos_dir)
             video_name = video_file.name if video_file else zone_data.get("video_filename", f"v{zone_id}.mp4")
 
             self.zones[zone_id] = {

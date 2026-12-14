@@ -20,8 +20,54 @@ from src.parking_detector import ParkingDetector
 logger = logging.getLogger(__name__)
 
 
+IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
+
+
+class ImageCapture:
+    """Minimal cv2.VideoCapture look-alike so a still photo can be used as a one-frame feed."""
+
+    def __init__(self, path: str):
+        self._frame = cv2.imread(path)
+        self._consumed = False
+
+    def isOpened(self) -> bool:
+        return self._frame is not None
+
+    def read(self):
+        if self._frame is None or self._consumed:
+            return False, None
+        self._consumed = True
+        return True, self._frame.copy()
+
+    def get(self, prop_id: int) -> float:
+        if self._frame is None:
+            return 0.0
+        h, w = self._frame.shape[:2]
+        return {
+            cv2.CAP_PROP_FRAME_WIDTH: float(w),
+            cv2.CAP_PROP_FRAME_HEIGHT: float(h),
+            cv2.CAP_PROP_FRAME_COUNT: 1.0,
+        }.get(prop_id, 0.0)
+
+    def set(self, prop_id: int, value: float) -> bool:
+        self._consumed = False  # allow the single frame to be read again
+        return True
+
+    def release(self):
+        pass
+
+
 class VideoProcessor:
     """Manages OpenCV video capture and processing pipelines."""
+
+    @staticmethod
+    def is_image(path: Optional[str]) -> bool:
+        return bool(path) and str(path).lower().endswith(IMAGE_EXTS)
+
+    @staticmethod
+    def open_capture(path: str):
+        """Open a video file, or a still photo as a one-frame feed."""
+        return ImageCapture(path) if VideoProcessor.is_image(path) else cv2.VideoCapture(path)
 
     def __init__(self, frame_skip: int = 2):
         self.frame_skip = max(1, frame_skip)
@@ -40,7 +86,7 @@ class VideoProcessor:
                 "duration_sec": 0.0
             }
 
-        cap = cv2.VideoCapture(video_path)
+        cap = VideoProcessor.open_capture(video_path)
         if not cap.isOpened():
             return {
                 "valid": False,
@@ -79,7 +125,7 @@ class VideoProcessor:
         if not video_path or not os.path.exists(video_path):
             return None
 
-        cap = cv2.VideoCapture(video_path)
+        cap = VideoProcessor.open_capture(video_path)
         if not cap.isOpened():
             return None
 
@@ -122,7 +168,7 @@ class VideoProcessor:
                 "availability_percentage": 0.0
             }
 
-        cap = cv2.VideoCapture(video_path)
+        cap = VideoProcessor.open_capture(video_path)
         if not cap.isOpened():
             return {
                 "status": "error",
@@ -135,6 +181,8 @@ class VideoProcessor:
             }
 
         parking_detector.reset_smoothing()
+        if VideoProcessor.is_image(video_path):
+            sample_frames = 1  # a still photo needs just one detection pass
         total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         step = max(1, total_frames // (sample_frames + 2))
         
